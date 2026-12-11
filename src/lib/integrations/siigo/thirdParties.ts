@@ -120,6 +120,10 @@ type ThirdPartyRow = {
   siigo_third_party_id:
     | string
     | null;
+
+  siigo_sync_status:
+    | string
+    | null;
 };
 
 type ContactRow = {
@@ -168,6 +172,7 @@ type RoleResult = {
     | "already_linked"
     | "linked_existing"
     | "would_create"
+    | "not_checked"
     | "created";
 
   siigoId?: string;
@@ -339,70 +344,35 @@ function getIdTypeCode(
 function getFiscalResponsibilities(
   thirdParty: ThirdPartyRow,
 ) {
-  const codes =
-    new Set<string>();
-
-  const source =
-    String(
-      thirdParty
-        .fiscal_responsibility ??
-      "",
-    );
-
-  const matches =
-    source.match(
-      /R-99-PN|O-13|O-15|O-23|O-47/g,
-    );
-
-  for (
-    const code of
-    matches ?? []
-  ) {
-    codes.add(code);
-  }
-
-  if (
-    thirdParty
-      .is_grand_taxpayer
-  ) {
-    codes.add(
-      "O-13",
-    );
-  }
-
-  if (
-    thirdParty
-      .is_self_withholder
-  ) {
-    codes.add(
-      "O-15",
-    );
-  }
-
-  if (
-    thirdParty
-      .is_vat_withholding_agent
-  ) {
-    codes.add(
-      "O-23",
-    );
-  }
-
-  if (
-    codes.size === 0
-  ) {
-    codes.add(
-      "R-99-PN",
-    );
-  }
-
-  return Array.from(
-    codes,
-  ).map(
-    (code) => ({
-      code,
-    }),
+  // El RUT debe determinar las responsabilidades fiscales.
+  // Nunca asignar R-99-PN por defecto silenciosamente.
+  const source = String(
+    thirdParty.fiscal_responsibility ?? "",
+  ).toUpperCase();
+  const codes = new Set<string>(
+    source.match(/R-99-PN|O-13|O-15|O-23|O-47/g) ?? [],
   );
+
+  if (thirdParty.is_grand_taxpayer) codes.add("O-13");
+  if (thirdParty.is_self_withholder) codes.add("O-15");
+  if (thirdParty.is_vat_withholding_agent) codes.add("O-23");
+
+  if (codes.size === 0) {
+    throw new Error(
+      "Antes de sincronizar con SIIGO, Dirección Financiera " +
+      "debe verificar y seleccionar la responsabilidad fiscal " +
+      "del tercero según su RUT.",
+    );
+  }
+
+  if (codes.has("R-99-PN") && codes.size > 1) {
+    throw new Error(
+      "La responsabilidad R-99-PN no puede combinarse " +
+      "con otras responsabilidades. Revisar el RUT.",
+    );
+  }
+
+  return Array.from(codes).map((code) => ({ code }));
 }
 
 function getName(
@@ -489,49 +459,151 @@ async function readJson(
 
 async function searchSiigo(
   identification: string,
-) {
-  const url =
-    new URL(
-      SIIGO_CUSTOMERS_URL,
+): Promise<SiigoThirdParty[]> {
+  const records: SiigoThirdParty[] = [];
+  const maxPages = 1000;
+
+  let page = 1;
+  let totalResults: number | null = null;
+  let pageSize: number | null = null;
+
+  while (page <= maxPages) {
+    const url = new URL(SIIGO_CUSTOMERS_URL);
+
+    url.searchParams.set(
+      "identification",
+      identification,
     );
 
-  url.searchParams.set(
-    "identification",
-    identification,
-  );
+    url.searchParams.set(
+      "page",
+      String(page),
+    );
 
-  const response =
-    await siigoRequest(
+    const response = await siigoRequest(
       url.toString(),
       {
-        method:
-          "GET",
-
+        method: "GET",
         headers: {
-          Accept:
-            "application/json",
+          Accept: "application/json",
         },
       },
     );
 
-  const payload =
-    await readJson(
-      response,
+    const payload = await readJson(response);
+
+    if (!response.ok) {
+      throw new Error(
+        "SIIGO rechazó la búsqueda de terceros " +
+        `(página ${page}, HTTP ${response.status}).`,
+      );
+    }
+
+    if (
+      !Array.isArray(payload?.results) ||
+      !payload?.pagination
+    ) {
+      throw new Error(
+        "SIIGO devolvió una búsqueda sin resultados " +
+        "o paginación verificable. " +
+        "Se detuvo para evitar duplicados.",
+      );
+    }
+
+    const pagination = payload.pagination;
+
+    const actualPage = Number(pagination.page);
+    const actualPageSize = Number(pagination.page_size);
+    const actualTotal = Number(pagination.total_results);
+
+    if (
+      !Number.isSafeInteger(actualPage) ||
+      actualPage !== page ||
+      !Number.isSafeInteger(actualPageSize) ||
+      actualPageSize <= 0 ||
+      !Number.isSafeInteger(actualTotal) ||
+      actualTotal < 0
+    ) {
+      throw new Error(
+        "SIIGO devolvió información de paginación inválida.",
+      );
+    }
+
+    if (totalResults === null) {
+      totalResults = actualTotal;
+      pageSize = actualPageSize;
+
+      if (
+        Math.ceil(totalResults / pageSize) > maxPages
+      ) {
+        throw new Error(
+          "La búsqueda supera el límite de seguridad " +
+          "de páginas permitido.",
+        );
+      }
+    } else if (
+      totalResults !== actualTotal ||
+      pageSize !== actualPageSize
+    ) {
+      throw new Error(
+        "La paginación de SIIGO cambió durante la búsqueda. " +
+        "Se requiere una nueva verificación.",
+      );
+    }
+
+    const items =
+      payload.results as SiigoThirdParty[];
+
+    const expectedPages = Math.max(
+      1,
+      Math.ceil(totalResults / pageSize!),
     );
 
-  if (!response.ok) {
-    throw new Error(
-      `SIIGO rechazó la búsqueda del tercero (${response.status} ${response.statusText}).`,
-    );
+    if (
+      items.length > actualPageSize ||
+      (page < expectedPages &&
+        items.length !== actualPageSize)
+    ) {
+      throw new Error(
+        "SIIGO devolvió una página incompleta. " +
+        "Se detuvo la sincronización.",
+      );
+    }
+
+    records.push(...items);
+
+    if (page >= expectedPages) {
+      if (records.length !== totalResults) {
+        throw new Error(
+          "La cantidad de terceros recibidos no coincide " +
+          "con el total informado por SIIGO.",
+        );
+      }
+
+      // No permitir duplicados entre páginas.
+      const ids = records.map((record) =>
+        String(record.id ?? "").trim(),
+      );
+
+      if (
+        ids.some((id) => !id) ||
+        new Set(ids).size !== ids.length
+      ) {
+        throw new Error(
+          "SIIGO devolvió registros sin ID o repetidos " +
+          "entre páginas. Se requiere revisión.",
+        );
+      }
+
+      return records;
+    }
+
+    page += 1;
   }
 
-  return Array.isArray(
-    payload?.results,
-  )
-    ? (
-        payload.results as SiigoThirdParty[]
-      )
-    : [];
+  throw new Error(
+    "La búsqueda SIIGO excedió el límite de páginas.",
+  );
 }
 
 function findExactRole(
@@ -895,6 +967,46 @@ async function createRole(
       branchOffice,
     );
 
+  // Reservar la operación antes de enviar el POST.
+  // Si no recibimos confirmación, no repetiremos
+  // automáticamente una creación potencialmente exitosa.
+  // Reserva atomica por tercero y rol.
+  // Solo la primera solicitud puede obtenerla.
+  const { data: reserved, error: reserveError } =
+    await supabaseAdmin.rpc(
+      "reserve_third_party_siigo_creation",
+      {
+        p_third_party_id: thirdParty.id,
+        p_role: role,
+      },
+    );
+
+  if (reserveError || reserved !== true) {
+    throw new Error(
+      "Este rol ya tiene una operación SIIGO registrada " +
+      "o no fue posible reservarlo. " +
+      "Se requiere conciliación antes de reintentar.",
+    );
+  }
+
+  // Mostrar preventivamente que la operación requiere
+  // confirmación. Si falla este paso no se envía POST.
+  const { error: statusError } = await supabaseAdmin
+    .from("third_parties")
+    .update({
+      siigo_sync_status: "Revisión requerida",
+      siigo_last_sync_at: new Date().toISOString(),
+    })
+    .eq("id", thirdParty.id);
+
+  if (statusError) {
+    throw new Error(
+      "La reserva quedó registrada, pero no fue posible " +
+      "actualizar el estado del tercero. " +
+      "No se envió la creación a SIIGO.",
+    );
+  }
+
   const response =
     await siigoRequest(
       SIIGO_CUSTOMERS_URL,
@@ -943,21 +1055,58 @@ async function createRole(
   };
 }
 
+async function saveRoleLink(
+  thirdParty: ThirdPartyRow,
+  role: SiigoRole,
+  siigoId: string,
+) {
+  const { error } = await supabaseAdmin.rpc(
+    "save_third_party_siigo_role_link",
+    {
+      p_third_party_id: thirdParty.id,
+      p_role: role,
+      p_siigo_id: siigoId,
+    },
+  );
+
+  if (error) {
+    throw new Error(
+      "No se pudo conservar el identificador SIIGO " +
+      "del rol " + role + ": " + error.message,
+    );
+  }
+}
+
 async function saveLinks(
   thirdParty: ThirdPartyRow,
-  customerId: string | null,
-  supplierId: string | null,
+  _customerId: string | null,
+  _supplierId: string | null,
   status:
     | "Pendiente"
     | "Sincronizada"
     | "Error",
 ) {
-  const legacyId =
-    supplierId ||
-    customerId ||
-    thirdParty
-      .siigo_third_party_id ||
-    null;
+  // Una creación sin confirmar prevalece sobre
+  // cualquier estado general del tercero.
+  const { data: openOperations, error: operationError } =
+    await supabaseAdmin
+      .from("third_party_siigo_operations")
+      .select("id")
+      .eq("third_party_id", thirdParty.id)
+      .eq("status", "En proceso")
+      .limit(1);
+
+  if (operationError) {
+    throw new Error(
+      "No se pudo verificar si existen operaciones " +
+      "SIIGO pendientes: " + operationError.message,
+    );
+  }
+
+  const effectiveStatus =
+    openOperations?.length
+      ? "Revisión requerida"
+      : status;
 
   const {
     error,
@@ -966,17 +1115,8 @@ async function saveLinks(
       "third_parties",
     )
     .update({
-      siigo_customer_id:
-        customerId,
-
-      siigo_supplier_id:
-        supplierId,
-
-      siigo_third_party_id:
-        legacyId,
-
       siigo_sync_status:
-        status,
+        effectiveStatus,
 
       siigo_last_sync_at:
         new Date()
@@ -1044,7 +1184,8 @@ export async function syncThirdPartyToSiigo(
         siigo_sync_enabled,
         siigo_customer_id,
         siigo_supplier_id,
-        siigo_third_party_id
+        siigo_third_party_id,
+        siigo_sync_status
       `)
       .eq(
         "id",
@@ -1072,6 +1213,21 @@ export async function syncThirdPartyToSiigo(
       };
     }
 
+    if (
+      thirdParty.siigo_sync_status ===
+      "Revisión requerida"
+    ) {
+      return {
+        ok: false,
+        simulated,
+        error:
+          "Este tercero requiere conciliación con SIIGO. " +
+          "No se realizará otra creación automática " +
+          "hasta verificar el resultado anterior.",
+        roles,
+      };
+    }
+
     const identification =
       String(
         thirdParty
@@ -1084,6 +1240,10 @@ export async function syncThirdPartyToSiigo(
         "El tercero no tiene identificación.",
       );
     }
+
+    // Un ID existente no demuestra que los datos
+    // modificados ya estén actualizados en SIIGO.
+    let hasUnsentUpdate = false;
 
     const requiredRoles:
       SiigoRole[] = [];
@@ -1102,6 +1262,37 @@ export async function syncThirdPartyToSiigo(
       requiredRoles.push(
         "Supplier",
       );
+    }
+
+    // SIMULACIÓN: consultar el registro CLAP,
+    // sin escribir en Supabase ni contactar SIIGO.
+    if (simulated) {
+      for (const role of requiredRoles) {
+        const currentId =
+          role === "Customer"
+            ? thirdParty.siigo_customer_id
+            : thirdParty.siigo_supplier_id;
+
+        roles.push(
+          currentId
+            ? {
+                role,
+                action: "already_linked",
+                siigoId: currentId,
+              }
+            : {
+                role,
+                action: "not_checked",
+              },
+        );
+      }
+
+      return {
+        ok: true,
+        simulated: true,
+        synchronized: false,
+        roles,
+      };
     }
 
     if (
@@ -1149,6 +1340,10 @@ export async function syncThirdPartyToSiigo(
           : supplierId;
 
       if (currentId) {
+        // Todavía no ejecutamos PUT para actualizar
+        // los datos de terceros vinculados.
+        hasUnsentUpdate = true;
+
         roles.push({
           role,
           action:
@@ -1185,6 +1380,14 @@ export async function syncThirdPartyToSiigo(
           supplierId =
             id;
         }
+
+        // Conservar el vínculo confirmado antes
+        // de continuar con el siguiente rol.
+        await saveRoleLink(
+          thirdParty,
+          role,
+          id,
+        );
 
         roles.push({
           role,
@@ -1227,6 +1430,39 @@ export async function syncThirdPartyToSiigo(
           created.id;
       }
 
+      // Guardar inmediatamente el ID confirmado
+      // antes de procesar otro rol.
+      await saveRoleLink(
+        thirdParty,
+        role,
+        created.id,
+      );
+
+      // El ID ya se guardó en third_parties.
+      // Ahora confirmar la reserva de este rol.
+      const { data: confirmed, error: confirmationError } =
+        await supabaseAdmin
+          .from("third_party_siigo_operations")
+          .update({
+            status: "Confirmada",
+            siigo_id: created.id,
+            error_message: null,
+            finished_at: new Date().toISOString(),
+          })
+          .eq("third_party_id", thirdParty.id)
+          .eq("role", role)
+          .eq("status", "En proceso")
+          .select("id")
+          .maybeSingle();
+
+      if (confirmationError || !confirmed) {
+        throw new Error(
+          "SIIGO confirmó la creación y CLAP guardó el ID, " +
+          "pero no pudo confirmar la operación. " +
+          "Se requiere conciliación.",
+        );
+      }
+
       records.push({
         id:
           created.id,
@@ -1266,7 +1502,8 @@ export async function syncThirdPartyToSiigo(
 
     const synchronized =
       customerReady &&
-      supplierReady;
+      supplierReady &&
+      !hasUnsentUpdate;
 
     await saveLinks(
       thirdParty,
@@ -1294,22 +1531,39 @@ export async function syncThirdPartyToSiigo(
       message,
     );
 
-    await supabaseAdmin
-      .from(
-        "third_parties",
-      )
-      .update({
-        siigo_sync_status:
-          "Error",
+    // Consultar si hay una creación pendiente de confirmación.
+    const {
+      data: unresolvedOperations,
+      error: lookupError,
+    } = await supabaseAdmin
+      .from("third_party_siigo_operations")
+      .select("id")
+      .eq("third_party_id", thirdPartyId)
+      .eq("status", "En proceso")
+      .limit(1);
 
-        siigo_last_sync_at:
-          new Date()
-            .toISOString(),
+    const requiresReview =
+      Boolean(lookupError) ||
+      Boolean(unresolvedOperations?.length);
+
+    // No sobrescribir un estado de revisión existente.
+    const { error: stateError } = await supabaseAdmin
+      .from("third_parties")
+      .update({
+        siigo_sync_status: requiresReview
+          ? "Revisión requerida"
+          : "Error",
+        siigo_last_sync_at: new Date().toISOString(),
       })
-      .eq(
-        "id",
-        thirdPartyId,
+      .eq("id", thirdPartyId)
+      .neq("siigo_sync_status", "Revisión requerida");
+
+    if (lookupError || stateError) {
+      console.error(
+        "SIIGO · Novedad al verificar el estado del tercero:",
+        lookupError?.message ?? stateError?.message,
       );
+    }
 
     return {
       ok: false,

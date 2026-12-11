@@ -275,6 +275,21 @@ export async function POST(request: Request) {
       );
     }
 
+    // El usuario no determina estados o IDs de integración.
+    // Los permisos y la sincronización se resuelven en el servidor.
+    const protectedFields = new Set([
+      "siigo_sync_status",
+      "siigo_sync_enabled",
+      "siigo_customer_id",
+      "siigo_supplier_id",
+      "siigo_third_party_id",
+      "siigo_last_sync_at",
+    ]);
+    const safeData = Object.fromEntries(
+      Object.entries(body.data as Record<string, unknown>)
+        .filter(([key]) => !protectedFields.has(key)),
+    );
+
     const contacts =
       Array.isArray(body.contacts)
         ? body.contacts
@@ -286,7 +301,7 @@ export async function POST(request: Request) {
     } = await supabaseAdmin.rpc(
       "save_third_party",
       {
-        p_data: body.data,
+        p_data: safeData,
 
         p_contacts:
           contacts,

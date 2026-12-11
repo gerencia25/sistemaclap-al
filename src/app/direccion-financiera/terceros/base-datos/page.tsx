@@ -177,8 +177,8 @@ const emptyThirdParty: Omit<
   email: "",
 
   electronic_invoice_email: "",
-  fiscal_responsibility: "R-99-PN - No aplica / Otros",
-  iva_regime: "No aplica",
+  fiscal_responsibility: "",
+  iva_regime: "",
   ciiu_activity: "",
   postal_code: "",
   is_vat_responsible: false,
@@ -907,11 +907,28 @@ const isEditing = editingThirdPartyId !== null;
         );
       }
 
-      alert(
-        isEditing
-          ? "Tercero actualizado correctamente."
-          : "Tercero creado correctamente.",
-      );
+      if (result?.siigoSync?.ok === false) {
+        alert(
+          "Tercero guardado en CLAP, pero SIIGO requiere atención: " +
+          (result.siigoSync.error || "Error de sincronización."),
+        );
+      } else if (result?.siigoSync?.simulated) {
+        alert(
+          "Tercero guardado en CLAP. SIIGO está en modo simulación. " +
+          "La creación o actualización real no está confirmada.",
+        );
+      } else if (
+        result?.siigoSync?.synchronized === true
+      ) {
+        alert(
+          "Tercero guardado en CLAP y sincronizado con SIIGO.",
+        );
+      } else {
+        alert(
+          "Tercero guardado en CLAP. " +
+          "La sincronización con SIIGO está pendiente.",
+        );
+      }
 
       await fetchInitialData();
       closeModal();
@@ -1669,28 +1686,38 @@ const isEditing = editingThirdPartyId !== null;
                   />
                 </Field>
 
-                <Field label="Responsabilidad fiscal">
-                  <select
-                    value={newThirdParty.fiscal_responsibility ?? ""}
-                    onChange={(event) =>
-                      updateNewThirdParty(
-                        "fiscal_responsibility",
-                        event.target.value,
-                      )
-                    }
-                    className={inputClassName}
-                  >
-                    <option value="">Seleccionar responsabilidad</option>
+                <Field label="Responsabilidades fiscales (verificar RUT)">
+                  <div className="rounded-xl border border-gray-300 p-3 space-y-2">
                     {fiscalResponsibilities.map((responsibility) => {
-                      const label =
-                        getFiscalResponsibilityLabel(responsibility);
+                      const label = getFiscalResponsibilityLabel(responsibility);
+                      const selected = (newThirdParty.fiscal_responsibility ?? "")
+                        .split(" | ")
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const checked = selected.includes(label);
                       return (
-                        <option key={responsibility.id} value={label}>
-                          {label}
-                        </option>
+                        <label key={responsibility.id} className="flex items-center gap-2 text-sm text-gray-700">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(event) => {
+                              const next = event.target.checked
+                                ? responsibility.code === "R-99-PN"
+                                  ? [label]
+                                  : [...selected.filter((item) => !item.startsWith("R-99-PN")), label]
+                                : selected.filter((item) => item !== label);
+                              updateNewThirdParty("fiscal_responsibility", next.join(" | "));
+                            }}
+                          />
+                          <span>{label}</span>
+                        </label>
                       );
                     })}
-                  </select>
+                    <p className="text-xs text-gray-500">
+                      Selecciona las responsabilidades que consten en el RUT.
+                      R-99-PN es excluyente y no se asigna por defecto.
+                    </p>
+                  </div>
                 </Field>
 
                 <Field label="Régimen IVA">
@@ -2059,9 +2086,8 @@ const isEditing = editingThirdPartyId !== null;
                   <CheckboxField
                     label="Sincronizar con SIIGO"
                     checked={newThirdParty.siigo_sync_enabled}
-                    onChange={(value) =>
-                      updateNewThirdParty("siigo_sync_enabled", value)
-                    }
+                    disabled
+                    onChange={() => {}}
                   />
                 </div>
               </div>
@@ -2118,15 +2144,18 @@ function CheckboxField({
   label,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (value: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <label className="flex items-center gap-3 text-sm text-gray-700">
       <input
         type="checkbox"
+        disabled={disabled}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         className="h-4 w-4 rounded border-gray-300 text-[#07076b] focus:ring-[#07076b]"
