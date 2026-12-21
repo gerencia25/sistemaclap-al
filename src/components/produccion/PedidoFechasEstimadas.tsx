@@ -95,6 +95,11 @@ export default function PedidoFechasEstimadas({
 
   const item = items.find((value) => value.id === itemId);
 
+  const hasPlanning = Boolean(
+    item?.planning &&
+    fields.some((field) => item.planning?.[field.key])
+  );
+
   useEffect(() => {
     const current = items.find((value) => value.id === itemId);
 
@@ -239,8 +244,8 @@ export default function PedidoFechasEstimadas({
       </h2>
 
       <p className="mt-2 text-sm text-gray-500">
-        Planeación registra y reprograma las fechas de cada producto.
-        Las modificaciones conservan el historial.
+        Registra o modifica las fechas estimadas de cada producto.
+        Los cambios conservan su historial.
       </p>
 
       <form onSubmit={save} className="mt-5 space-y-4">
@@ -287,7 +292,9 @@ export default function PedidoFechasEstimadas({
 
         <label className="block space-y-1 text-sm">
           <span className="font-medium">
-            Motivo de la programación o reprogramación
+            {hasPlanning
+              ? "Motivo de la reprogramación"
+              : "Motivo de la programación"}
           </span>
 
           <textarea
@@ -306,7 +313,9 @@ export default function PedidoFechasEstimadas({
           disabled={saving || !itemId || !reason.trim()}
           className="rounded-lg bg-[#07076b] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
-          {saving ? "Guardando..." : "Guardar programación"}
+          {saving ? "Guardando..." : hasPlanning
+                ? "Guardar reprogramación"
+                : "Guardar programación"}
         </button>
       </form>
 
