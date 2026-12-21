@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import {
+  syncThirdPartyToSiigo,
+} from "@/lib/integrations/siigo/thirdParties";
+import {
   ApiAuthorizationError,
   requireSystemPermission,
 } from "@/lib/server/requireSystemPermission";
@@ -272,6 +275,21 @@ export async function POST(request: Request) {
       );
     }
 
+    // El usuario no determina estados o IDs de integración.
+    // Los permisos y la sincronización se resuelven en el servidor.
+    const protectedFields = new Set([
+      "siigo_sync_status",
+      "siigo_sync_enabled",
+      "siigo_customer_id",
+      "siigo_supplier_id",
+      "siigo_third_party_id",
+      "siigo_last_sync_at",
+    ]);
+    const safeData = Object.fromEntries(
+      Object.entries(body.data as Record<string, unknown>)
+        .filter(([key]) => !protectedFields.has(key)),
+    );
+
     const contacts =
       Array.isArray(body.contacts)
         ? body.contacts
@@ -283,7 +301,7 @@ export async function POST(request: Request) {
     } = await supabaseAdmin.rpc(
       "save_third_party",
       {
-        p_data: body.data,
+        p_data: safeData,
 
         p_contacts:
           contacts,
@@ -300,8 +318,47 @@ export async function POST(request: Request) {
       throw new Error(error.message);
     }
 
+    const thirdPartyId =
+      String(
+        (
+          data as {
+            id?: string;
+          }
+        )?.id ??
+          "",
+      ).trim();
+
+    let siigoSync = null;
+
+    // Compatible con la respuesta anterior de la RPC.
+    // Solo omitir el intento cuando SQL confirma false.
+    const shouldSync =
+      (data as { siigo_sync_required?: boolean })
+        ?.siigo_sync_required !== false;
+
+    if (thirdPartyId && shouldSync) {
+      siigoSync =
+        await syncThirdPartyToSiigo(
+          thirdPartyId,
+        );
+
+      if (!siigoSync.ok) {
+        console.error(
+          "Tercero guardado en CLAP, pero la sincronización automática con SIIGO presentó una novedad:",
+          siigoSync.error,
+        );
+      }
+    } else if (!thirdPartyId) {
+      console.error(
+        "El tercero fue guardado, pero save_third_party no devolvió id para sincronizar con SIIGO.",
+      );
+    }
+
     return NextResponse.json({
       thirdParty: data,
+      siigoSync,
+      siigoSyncSkipped:
+        Boolean(thirdPartyId) && !shouldSync,
     });
   } catch (error) {
     return handleError(error);

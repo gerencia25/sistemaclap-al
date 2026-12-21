@@ -8,6 +8,10 @@ import {
   requireSystemPermission,
 } from "@/lib/server/requireSystemPermission";
 
+import {
+  syncProductToSiigo,
+} from "@/lib/integrations/siigo/products";
+
 export const runtime = "nodejs";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -617,7 +621,8 @@ export async function POST(request: Request) {
         id,
         code,
         name,
-        symbol
+        symbol,
+        siigo_unit_code
       `)
       .ilike("code", requestedUnit)
       .eq("status", "Activo")
@@ -643,6 +648,24 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      !officialMeasurementUnit
+        .siigo_unit_code
+        ?.trim()
+    ) {
+      await removeUploadedFiles(
+        uploadedPaths,
+      );
+
+      return NextResponse.json(
+        {
+          error:
+            `La unidad ${officialMeasurementUnit.code} · ${officialMeasurementUnit.name} no tiene equivalencia configurada en SIIGO.`,
+        },
+        { status: 409 },
+      );
+    }
+
     /*
      * =====================================================
      * PRODUCTO OFICIAL
@@ -654,6 +677,30 @@ export async function POST(request: Request) {
      * Las URLs de archivos también salen únicamente de
      * archivos subidos por esta API.
      */
+    const categoryPrefix =
+      generated.classificationCode
+        .split("-")[0]
+        ?.trim()
+        .toUpperCase() ?? "";
+
+    const rawSuggestedSalePrice =
+      Number(
+        savedMasterData.suggested_sale_price ??
+          product.suggested_price ??
+          0,
+      );
+
+    const suggestedSalePrice =
+      ["PTF", "PTC"].includes(
+        categoryPrefix,
+      ) &&
+      Number.isFinite(
+        rawSuggestedSalePrice,
+      ) &&
+      rawSuggestedSalePrice > 0
+        ? rawSuggestedSalePrice
+        : 0;
+
     const officialProduct = {
       ...product,
 
@@ -688,6 +735,13 @@ export async function POST(request: Request) {
        */
       unit:
         officialMeasurementUnit.code,
+
+      /*
+       * Unidad oficial que se enviará a SIIGO.
+       * Proviene del mismo catálogo central de unidades.
+       */
+      dian_unit:
+        officialMeasurementUnit.siigo_unit_code,
 
       /*
        * Comportamiento operativo impuesto por servidor.
@@ -734,11 +788,17 @@ export async function POST(request: Request) {
         null,
 
       suggested_price:
-        Number(
-          savedMasterData.suggested_sale_price ??
-            product.suggested_price ??
-            0,
-        ),
+        suggestedSalePrice,
+
+      /*
+       * Se conserva también en las columnas compatibles
+       * con listas de precios del maestro CLAP.
+       */
+      price_list_1_name:
+        "Precio de venta 1",
+
+      price_list_1_value:
+        suggestedSalePrice,
 
       /*
        * Compatibilidad con columnas actuales.
@@ -817,6 +877,60 @@ export async function POST(request: Request) {
     if (!result) {
       throw new Error(
         "La creación terminó sin devolver información del producto.",
+      );
+    }
+
+    /*
+     * =====================================================
+     * SINCRONIZACIÓN AUTOMÁTICA CLAP → SIIGO
+     * =====================================================
+     *
+     * El producto oficial ya existe en CLAP.
+     * Una falla de SIIGO NO revierte la creación ni vuelve
+     * a abrir la solicitud de codificación.
+     */
+    const createdProductId =
+      String(
+        (
+          result as {
+            product_id?: string;
+          }
+        )?.product_id ??
+          "",
+      ).trim();
+
+    let siigoSyncStatus:
+      | "synchronized"
+      | "pending" = "pending";
+
+    let siigoSyncAction: string | null = null;
+    let siigoSyncError: string | null = null;
+    let siigoSyncNeedsReview = false;
+
+    if (createdProductId) {
+      const siigoSync =
+        await syncProductToSiigo(
+          createdProductId,
+        );
+
+      if (siigoSync.ok) {
+        siigoSyncStatus = "synchronized";
+        siigoSyncAction = siigoSync.action;
+      }
+
+      if (!siigoSync.ok) {
+        siigoSyncError = siigoSync.error;
+        siigoSyncNeedsReview =
+          siigoSync.action === "review_required";
+
+        console.error(
+          "Producto creado en CLAP, pero la sincronización automática con SIIGO no terminó correctamente:",
+          siigoSync.error,
+        );
+      }
+    } else {
+      console.error(
+        "Producto creado en CLAP, pero el RPC no devolvió product_id para sincronizar con SIIGO.",
       );
     }
 
@@ -934,6 +1048,12 @@ export async function POST(request: Request) {
       success: true,
       result,
       email_sent: emailSent,
+      siigo_sync: {
+        status: siigoSyncStatus,
+        action: siigoSyncAction,
+        error: siigoSyncError,
+        review_required: siigoSyncNeedsReview,
+      },
     });
   } catch (error) {
     /*

@@ -137,8 +137,8 @@ const emptyThirdParty: Omit<
   email: "",
 
   electronic_invoice_email: "",
-  fiscal_responsibility: "R-99-PN - No aplica / Otros",
-  iva_regime: "No aplica",
+  fiscal_responsibility: "",
+  iva_regime: "",
   ciiu_activity: "",
   postal_code: "",
   is_vat_responsible: false,
@@ -545,38 +545,18 @@ const isEditing = editingThirdPartyId !== null;
         updated_at: new Date().toISOString(),
       };
 
-      let savedThirdPartyId = editingThirdPartyId;
+      // Toda creacion y edicion pasa por la API central.
+      // No guardar terceros directamente desde el navegador.
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
 
-if (isEditing) {
-  const { error } = await supabase
-    .from("third_parties")
-    .update(payload)
-    .eq("id", editingThirdPartyId);
-
-  if (error) throw new Error(error.message);
-} else {
-  const { data: insertedThirdParty, error } = await supabase
-    .from("third_parties")
-    .insert(payload)
-    .select("id")
-    .single();
-
-  if (error) {
-    if (
-      error.message.includes(
-        "third_parties_identification_type_identification_number_key",
-      )
-    ) {
-      throw new Error(
-        "Ya existe un tercero registrado con ese tipo y número de identificación.",
-      );
-    }
-
-    throw new Error(error.message);
-  }
-
-  savedThirdPartyId = insertedThirdParty.id;
-}
+      if (sessionError || !session?.access_token) {
+        throw new Error(
+          "Tu sesion no esta disponible. Ingresa nuevamente.",
+        );
+      }
 
       const contactsToSave = contacts
         .filter((contact) =>
@@ -590,41 +570,65 @@ if (isEditing) {
             .join("")
             .trim(),
         )
-        .map((contact, index) => ({
-          third_party_id: savedThirdPartyId,
+        .map((contact) => ({
           first_name: contact.first_name.trim(),
           last_name: contact.last_name.trim() || null,
-          phone_indicative: contact.phone_indicative.trim() || null,
+          phone_indicative:
+            contact.phone_indicative.trim() || null,
           phone: contact.phone.trim() || null,
           email: contact.email.trim() || null,
           position: contact.position.trim() || null,
-          is_primary: index === 0,
-          status: "Activo",
         }));
 
-      if (contactsToSave.length > 0) {
-        const { error: contactsError } = await supabase
-          .from("third_party_contacts")
-          .insert(contactsToSave);
+      // El estado de SIIGO no lo establece el formulario.
+      const {
+        siigo_sync_status: _ignoredSyncStatus,
+        ...safePayload
+      } = payload;
 
-        if (contactsError) throw new Error(contactsError.message);
+      const response = await fetch(
+        "/api/direccion-financiera/terceros",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            data: safePayload,
+            contacts: contactsToSave,
+            third_party_id: editingThirdPartyId,
+            request_id: linkedRequest?.id ?? null,
+          }),
+        },
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result?.error || "No se pudo guardar el tercero.",
+        );
       }
 
-      if (linkedRequest) {
-  const { error: requestUpdateError } = await supabase
-    .from("third_party_requests")
-    .update({
-  status: "Creado",
-  created_third_party_id: savedThirdPartyId,
-  completed_at: new Date().toISOString(),
-  updated_at: new Date().toISOString(),
-})
-    .eq("id", linkedRequest.id);
-
-  if (requestUpdateError) throw new Error(requestUpdateError.message);
-}
-
-      alert("Tercero creado correctamente.");
+      if (result?.siigoSync?.ok === false) {
+        alert(
+          "Tercero guardado en CLAP, pero la sincronizacion " +
+          "con SIIGO presento una novedad: " +
+          result.siigoSync.error,
+        );
+      } else if (result?.siigoSync?.simulated) {
+        alert(
+          "Tercero guardado en CLAP. La integracion SIIGO " +
+          "esta en modo simulacion: no se creo un registro nuevo.",
+        );
+      } else {
+        alert(
+          isEditing
+            ? "Tercero actualizado en CLAP."
+            : "Tercero creado en CLAP.",
+        );
+      }
       await fetchThirdParties();
       await fetchRequestAttachments();
       closeModal();
@@ -1221,28 +1225,38 @@ if (isEditing) {
                   />
                 </Field>
 
-                <Field label="Responsabilidad fiscal">
-                  <select
-                    value={newThirdParty.fiscal_responsibility ?? ""}
-                    onChange={(event) =>
-                      updateNewThirdParty(
-                        "fiscal_responsibility",
-                        event.target.value,
-                      )
-                    }
-                    className={inputClassName}
-                  >
-                    <option value="">Seleccionar responsabilidad</option>
+                <Field label="Responsabilidades fiscales (verificar RUT)">
+                  <div className="rounded-xl border border-gray-300 p-3 space-y-2">
                     {fiscalResponsibilities.map((responsibility) => {
-                      const label =
-                        getFiscalResponsibilityLabel(responsibility);
+                      const label = getFiscalResponsibilityLabel(responsibility);
+                      const selected = (newThirdParty.fiscal_responsibility ?? "")
+                        .split(" | ")
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const checked = selected.includes(label);
                       return (
-                        <option key={responsibility.id} value={label}>
-                          {label}
-                        </option>
+                        <label key={responsibility.id} className="flex items-center gap-2 text-sm text-gray-700">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(event) => {
+                              const next = event.target.checked
+                                ? responsibility.code === "R-99-PN"
+                                  ? [label]
+                                  : [...selected.filter((item) => !item.startsWith("R-99-PN")), label]
+                                : selected.filter((item) => item !== label);
+                              updateNewThirdParty("fiscal_responsibility", next.join(" | "));
+                            }}
+                          />
+                          <span>{label}</span>
+                        </label>
                       );
                     })}
-                  </select>
+                    <p className="text-xs text-gray-500">
+                      Selecciona las responsabilidades que consten en el RUT.
+                      R-99-PN es excluyente y no se asigna por defecto.
+                    </p>
+                  </div>
                 </Field>
 
                 <Field label="Régimen IVA">
@@ -1611,9 +1625,8 @@ if (isEditing) {
                   <CheckboxField
                     label="Sincronizar con SIIGO"
                     checked={newThirdParty.siigo_sync_enabled}
-                    onChange={(value) =>
-                      updateNewThirdParty("siigo_sync_enabled", value)
-                    }
+                    disabled
+                    onChange={() => {}}
                   />
                 </div>
               </div>
@@ -1670,15 +1683,18 @@ function CheckboxField({
   label,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (value: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <label className="flex items-center gap-3 text-sm text-gray-700">
       <input
         type="checkbox"
+        disabled={disabled}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         className="h-4 w-4 rounded border-gray-300 text-[#07076b] focus:ring-[#07076b]"

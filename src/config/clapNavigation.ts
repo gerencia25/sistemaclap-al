@@ -105,6 +105,21 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
   },
 
   {
+    id: "sc-mapa-maestro-codificacion",
+    code: "MC",
+    label: "Mapa maestro de codificación",
+    href: "/sistema-gestion-calidad/mapa-maestro-codificacion",
+    parentId: "sc",
+    departmentCode: "SC",
+    type: "page",
+    status: "active",
+    permission: "CODIFICACION_VIEW",
+    description:
+      "Consulta oficial de categorías, grupos, subgrupos, clasificaciones y estructuras de código vigentes en CLAP.",
+  },
+
+
+  {
     id: "sc-codificacion-maestro-productos",
     code: "MP",
     label: "Maestro de productos",
@@ -141,11 +156,23 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     departmentCode: "DF",
     type: "department",
     status: "active",
-    permission: "DF_VIEW",
+    permission: "FINANCIERA_VIEW",
     description:
       "Gestión financiera, aprobaciones y procesos administrativos.",
   },
 
+  {
+    id: "df-facturacion-cartera",
+    code: "FC",
+    label: "Facturación y cartera",
+    href: "/direccion-financiera/facturacion",
+    parentId: "df",
+    departmentCode: "DF",
+    type: "page",
+    status: "active",
+    permission: "FINANCIERA_VIEW",
+    description: "Consulta de facturas, recaudos y saldos de pedidos comerciales.",
+  },
   {
     id: "df-solicitud-personal",
     code: "SP",
@@ -155,7 +182,7 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     departmentCode: "DF",
     type: "page",
     status: "active",
-    permission: "DF_VIEW",
+    permission: "FINANCIERA_VIEW",
     description:
       "Solicitud de necesidades de personal dirigida a Talento Humano.",
   },
@@ -182,7 +209,7 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
   departmentCode: "DF",
   type: "page",
   status: "active",
-  permission: "DF_VIEW",
+  permission: "FINANCIERA_VIEW",
   description:
     "Documentos oficiales de caracterización y procedimiento de la Dirección Financiera.",
 },
@@ -226,6 +253,21 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     permission: "DC_TERCEROS_VIEW",
     description:
       "Solicitud de creación o revisión de terceros requerida por el proceso comercial.",
+  },
+
+
+  {
+    id: "dc-solicitud-codigo",
+    code: "SC",
+    label: "Solicitud de código",
+    href: "/comercial/solicitud-codigo",
+    parentId: "dc",
+    departmentCode: "DC",
+    type: "page",
+    status: "active",
+    permission: "CODIFICACION_REQUEST",
+    description:
+      "Solicita códigos para productos nuevos requeridos durante el proceso comercial.",
   },
 
   {
@@ -287,7 +329,7 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     parentId: "dc",
     departmentCode: "DC",
     type: "page",
-    status: "construction",
+    status: "active",
     permission: "DC_PEDIDOS_VIEW",
     description:
       "Registro y seguimiento de pedidos comerciales con su respectivo soporte documental.",
@@ -445,6 +487,20 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     permission: "DO_PL_VIEW",
     description:
       "Recepción de pedidos, planeación de necesidades y programación de producción.",
+  },
+
+  {
+    id: "do-pl-seguimiento-fechas",
+    code: "SEG",
+    label: "Seguimiento de pedidos y fechas",
+    href: "/operaciones/planeacion/seguimiento-fechas",
+    parentId: "do-pl",
+    departmentCode: "DO",
+    type: "page",
+    status: "active",
+    permission: "DC_PEDIDOS_VIEW",
+    description:
+      "Consulta de pedidos y registro de fechas estimadas y reportadas.",
   },
 
     {
@@ -627,7 +683,7 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     parentId: "al",
     departmentCode: "AL",
     type: "section",
-    status: "construction",
+    status: "active",
     permission: "ABASTECIMIENTO_VIEW",
     description:
       "Compras y aprovisionamiento de materias primas, insumos y demás requerimientos.",
@@ -648,6 +704,20 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
   },
 
   {
+    id: "al-ab-solicitud-terceros",
+    code: "ST",
+    label: "Solicitud de terceros",
+    href: "/abastecimiento-logistica/abastecimiento/solicitud-terceros",
+    parentId: "al-ab",
+    departmentCode: "AL",
+    type: "page",
+    status: "active",
+    permission: "ABASTECIMIENTO_VIEW",
+    description:
+      "Solicita a Dirección Financiera la creación o revisión de proveedores y demás terceros requeridos por Abastecimiento.",
+  },
+
+  {
     id: "al-ab-compras",
     code: "CO",
     label: "Compras",
@@ -655,7 +725,7 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     parentId: "al-ab",
     departmentCode: "AL",
     type: "page",
-    status: "construction",
+    status: "active",
     permission: "ABASTECIMIENTO_VIEW",
     description:
       "Gestión de órdenes de compra de materias primas, insumos, repuestos y demás requerimientos.",
@@ -781,10 +851,24 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     parentId: "al",
     departmentCode: "AL",
     type: "section",
-    status: "construction",
+    status: "active",
     permission: "LOGISTICA_VIEW",
     description:
       "Programación, preparación y ejecución de despachos y entregas.",
+  },
+
+  {
+    id: "al-lg-despachos-comerciales",
+    code: "DES",
+    label: "Despachos comerciales",
+    href: "/abastecimiento-logistica/logistica/despachos",
+    parentId: "al-lg",
+    departmentCode: "AL",
+    type: "page",
+    status: "active",
+    permission: "DC_PEDIDOS_VIEW",
+    description:
+      "Seguimiento de despachos parciales, saldos y documentos de pedidos.",
   },
 
   {

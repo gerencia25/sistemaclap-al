@@ -25,6 +25,14 @@ const commercialParameterGroups = [
     status: "Activo",
     href: "/configuracion/listas-parametros/categorias-terceros",
   },
+  {
+    code: "RC",
+    title: "Reglas de comercialización",
+    description:
+      "Configura unidades de producción, longitud por pieza y facturación por clasificación de producto.",
+    status: "Activo",
+    href: "/configuracion/listas-parametros/reglas-comercializacion",
+  },
 ];
 
 const generalParameterGroups = [

@@ -177,8 +177,8 @@ const emptyThirdParty: Omit<
   email: "",
 
   electronic_invoice_email: "",
-  fiscal_responsibility: "R-99-PN - No aplica / Otros",
-  iva_regime: "No aplica",
+  fiscal_responsibility: "",
+  iva_regime: "",
   ciiu_activity: "",
   postal_code: "",
   is_vat_responsible: false,
@@ -236,6 +236,11 @@ function TercerosContent() {
   const [thirdPartyDocuments, setThirdPartyDocuments] = useState<
     ThirdPartyDocument[]
   >([]);
+
+  const [pendingDocuments, setPendingDocuments] = useState<
+    Partial<Record<ThirdPartyDocument["document_type"], File>>
+  >({});
+
   const [uploadingDocumentType, setUploadingDocumentType] =
     useState<string | null>(null);
   const [editingThirdPartyId, setEditingThirdPartyId] = useState<string | null>(null);
@@ -725,6 +730,7 @@ const isEditing = editingThirdPartyId !== null;
 }
 
   function closeModal() {
+    setPendingDocuments({});
     setIsModalOpen(false);
     setNewThirdParty(emptyThirdParty);
     setContacts([]);
@@ -907,11 +913,97 @@ const isEditing = editingThirdPartyId !== null;
         );
       }
 
-      alert(
-        isEditing
-          ? "Tercero actualizado correctamente."
-          : "Tercero creado correctamente.",
-      );
+
+      // En creación, asociar los PDF al ID recién generado.
+      // Si una carga falla, NO crear nuevamente el tercero.
+      if (!editingThirdPartyId) {
+        const selectedDocuments = Object.entries(pendingDocuments) as
+          [ThirdPartyDocument["document_type"], File][];
+
+        if (selectedDocuments.length > 0) {
+          const savedId = String(
+            result?.thirdParty?.id ?? ""
+          ).trim();
+
+          if (!savedId) {
+            await fetchInitialData();
+            closeModal();
+            alert(
+              "El tercero fue guardado, pero no recibimos su " +
+              "identificador para adjuntar documentos. " +
+              "Búscalo en el maestro y adjunta los PDF desde Editar. " +
+              "NO vuelvas a crearlo."
+            );
+            return;
+          }
+
+          const failures: string[] = [];
+
+          for (const [documentType, file] of selectedDocuments) {
+            try {
+              const formData = new FormData();
+              formData.append("third_party_id", savedId);
+              formData.append("document_type", documentType);
+              formData.append("file", file);
+
+              const uploadResponse = await fetch(
+                "/api/direccion-financiera/terceros/documentos",
+                {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${session.access_token}`,
+                  },
+                  body: formData,
+                }
+              );
+
+              if (!uploadResponse.ok) {
+                throw new Error(
+                  `HTTP ${uploadResponse.status}`
+                );
+              }
+            } catch {
+              failures.push(documentType);
+            }
+          }
+
+          if (failures.length > 0) {
+            await fetchInitialData();
+            closeModal();
+            alert(
+              "El tercero SÍ quedó creado en CLAP, pero no se " +
+              "pudieron adjuntar estos documentos: " +
+              failures.join(", ") +
+              ". Abre el tercero en Editar para adjuntarlos. " +
+              "NO vuelvas a crearlo."
+            );
+            return;
+          }
+        }
+      }
+
+      if (result?.siigoSync?.ok === false) {
+        alert(
+          "Tercero guardado en CLAP, pero SIIGO requiere atención: " +
+          (result.siigoSync.error || "Error de sincronización."),
+        );
+      } else if (result?.siigoSync?.simulated) {
+        alert(
+          "Tercero guardado en CLAP. SIIGO está en modo simulación. " +
+          "La creación o actualización real no está confirmada.",
+        );
+      } else if (
+        result?.siigoSync?.synchronized === true
+      ) {
+        alert(
+          "Tercero guardado en CLAP y sincronizado con SIIGO.",
+        );
+      } else {
+        alert(
+          "Tercero guardado en CLAP. " +
+          "La sincronización con SIIGO está pendiente.",
+        );
+      }
 
       await fetchInitialData();
       closeModal();
@@ -1237,6 +1329,102 @@ const isEditing = editingThirdPartyId !== null;
 </div>
   </section>
 )}
+
+            {!isEditing && (
+              <section className="mb-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
+                <div className="mb-6 border-b border-gray-100 pb-5">
+                  <h3 className="text-xl font-bold text-[#07076b]">
+                    Documentos del tercero
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Adjunta los documentos en PDF. Se guardarán en
+                    CLAP después de crear el tercero.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  {thirdPartyDocumentDefinitions.map((definition) => {
+                    const selected = pendingDocuments[definition.type];
+
+                    return (
+                      <div
+                        key={definition.type}
+                        className="rounded-2xl border border-gray-200 p-5"
+                      >
+                        <p className="font-semibold text-gray-900">
+                          {definition.label}
+                        </p>
+
+                        <p className="mt-2 break-all text-xs text-gray-500">
+                          {selected
+                            ? selected.name
+                            : "Sin documento seleccionado"}
+                        </p>
+
+                        <label className="mt-4 inline-flex cursor-pointer rounded-lg bg-[#07076b] px-4 py-2 text-xs font-semibold text-white">
+                          {selected ? "Cambiar PDF" : "Adjuntar PDF"}
+
+                          <input
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            className="hidden"
+                            disabled={isSaving}
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+
+                              if (!file) return;
+
+                              if (
+                                file.type !== "application/pdf" ||
+                                !file.name.toLowerCase().endsWith(".pdf")
+                              ) {
+                                alert("Selecciona un archivo PDF.");
+                                event.currentTarget.value = "";
+                                return;
+                              }
+
+                              if (file.size > 15 * 1024 * 1024) {
+                                alert("El PDF no puede superar 15 MB.");
+                                event.currentTarget.value = "";
+                                return;
+                              }
+
+                              setPendingDocuments((current) => ({
+                                ...current,
+                                [definition.type]: file,
+                              }));
+
+                              event.currentTarget.value = "";
+                            }}
+                          />
+                        </label>
+
+                        {selected && (
+                          <button
+                            type="button"
+                            className="ml-3 text-xs font-medium text-red-600"
+                            onClick={() =>
+                              setPendingDocuments((current) => {
+                                const next = { ...current };
+                                delete next[definition.type];
+                                return next;
+                              })
+                            }
+                          >
+                            Quitar
+                          </button>
+                        )}
+
+                        <p className="mt-2 text-xs text-gray-400">
+                          Solo PDF · máximo 15 MB
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {isEditing && editingThirdPartyId && (
               <section className="mb-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
                 <div className="mb-6 border-b border-gray-100 pb-5">
@@ -1669,28 +1857,38 @@ const isEditing = editingThirdPartyId !== null;
                   />
                 </Field>
 
-                <Field label="Responsabilidad fiscal">
-                  <select
-                    value={newThirdParty.fiscal_responsibility ?? ""}
-                    onChange={(event) =>
-                      updateNewThirdParty(
-                        "fiscal_responsibility",
-                        event.target.value,
-                      )
-                    }
-                    className={inputClassName}
-                  >
-                    <option value="">Seleccionar responsabilidad</option>
+                <Field label="Responsabilidades fiscales (verificar RUT)">
+                  <div className="rounded-xl border border-gray-300 p-3 space-y-2">
                     {fiscalResponsibilities.map((responsibility) => {
-                      const label =
-                        getFiscalResponsibilityLabel(responsibility);
+                      const label = getFiscalResponsibilityLabel(responsibility);
+                      const selected = (newThirdParty.fiscal_responsibility ?? "")
+                        .split(" | ")
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const checked = selected.includes(label);
                       return (
-                        <option key={responsibility.id} value={label}>
-                          {label}
-                        </option>
+                        <label key={responsibility.id} className="flex items-center gap-2 text-sm text-gray-700">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(event) => {
+                              const next = event.target.checked
+                                ? responsibility.code === "R-99-PN"
+                                  ? [label]
+                                  : [...selected.filter((item) => !item.startsWith("R-99-PN")), label]
+                                : selected.filter((item) => item !== label);
+                              updateNewThirdParty("fiscal_responsibility", next.join(" | "));
+                            }}
+                          />
+                          <span>{label}</span>
+                        </label>
                       );
                     })}
-                  </select>
+                    <p className="text-xs text-gray-500">
+                      Selecciona las responsabilidades que consten en el RUT.
+                      R-99-PN es excluyente y no se asigna por defecto.
+                    </p>
+                  </div>
                 </Field>
 
                 <Field label="Régimen IVA">
@@ -2059,9 +2257,8 @@ const isEditing = editingThirdPartyId !== null;
                   <CheckboxField
                     label="Sincronizar con SIIGO"
                     checked={newThirdParty.siigo_sync_enabled}
-                    onChange={(value) =>
-                      updateNewThirdParty("siigo_sync_enabled", value)
-                    }
+                    disabled
+                    onChange={() => {}}
                   />
                 </div>
               </div>
@@ -2118,15 +2315,18 @@ function CheckboxField({
   label,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (value: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <label className="flex items-center gap-3 text-sm text-gray-700">
       <input
         type="checkbox"
+        disabled={disabled}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         className="h-4 w-4 rounded border-gray-300 text-[#07076b] focus:ring-[#07076b]"
