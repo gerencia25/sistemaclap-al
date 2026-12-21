@@ -99,40 +99,7 @@ export default function SeguimientoFechasListadoPage() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-6">
-      <nav
-        aria-label="Ruta de navegación"
-        className="flex flex-wrap items-center gap-2 text-sm text-gray-500"
-      >
-        <Link href="/" className="hover:text-[#07076b]">
-          Inicio
-        </Link>
-
-        <span>›</span>
-
-        <Link
-          href="/operaciones"
-          className="hover:text-[#07076b]"
-        >
-          Dirección Operaciones
-        </Link>
-
-        <span>›</span>
-
-        <Link
-          href="/operaciones/planeacion"
-          className="hover:text-[#07076b]"
-        >
-          Planeación
-        </Link>
-
-        <span>›</span>
-
-        <span className="font-semibold text-[#07076b]">
-          Seguimiento de pedidos y fechas
-        </span>
-      </nav>
-
-      <header>
+<header>
         <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">
           Dirección Operaciones · Planeación
         </p>

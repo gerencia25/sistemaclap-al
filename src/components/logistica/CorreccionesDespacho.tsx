@@ -218,7 +218,7 @@ export default function CorreccionesDespacho({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
       <div>
         <h2 className="text-lg font-bold text-[#07076b]">
           Correcciones de despacho
@@ -249,7 +249,7 @@ export default function CorreccionesDespacho({
                 setMessage("");
                 setError("");
               }}
-              className="w-full rounded-lg border p-2"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
             >
               {dispatches.map((dispatch) => (
                 <option key={dispatch.id} value={dispatch.id}>
@@ -283,7 +283,7 @@ export default function CorreccionesDespacho({
                         [key]: event.target.value,
                       }))
                     }
-                    className="w-full rounded-lg border p-2"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
                   />
                 </label>
               ))}
@@ -301,7 +301,7 @@ export default function CorreccionesDespacho({
                   observations: event.target.value,
                 }))
               }
-              className="w-full rounded-lg border p-2"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
             />
           </label>
 
@@ -316,7 +316,7 @@ export default function CorreccionesDespacho({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               placeholder="Explica qué se corrige y por qué"
-              className="w-full rounded-lg border p-2"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
             />
           </label>
 
@@ -339,8 +339,8 @@ export default function CorreccionesDespacho({
         </p>
       )}
 
-      <details className="border-t pt-4">
-        <summary className="cursor-pointer font-semibold text-[#07076b]">
+      <details className="rounded-xl bg-slate-50/70 p-4">
+        <summary className="cursor-pointer font-semibold text-[#07076b] outline-none focus:outline-none">
           Historial de correcciones ({history.length})
         </summary>
 
@@ -350,11 +350,11 @@ export default function CorreccionesDespacho({
           </p>
         )}
 
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 overflow-hidden rounded-xl bg-white">
           {history
             .filter((entry) => entry.dispatch_id === selectedId)
             .map((entry) => (
-              <div key={entry.id} className="rounded-lg border p-3 text-sm">
+              <div key={entry.id} className="border-b border-slate-100 px-4 py-4 text-sm transition-colors last:border-b-0 hover:bg-slate-50/60">
                 <p className="font-semibold">
                   {new Date(entry.changed_at).toLocaleString("es-CO")}
                 </p>

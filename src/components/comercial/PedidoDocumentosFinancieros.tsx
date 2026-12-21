@@ -79,8 +79,8 @@ export default function PedidoDocumentosFinancieros({ orderId }: { orderId: stri
   }
 
   return (
-    <section className="mt-5 space-y-3 rounded-xl border bg-white p-4">
-      <div>
+    <section className="mt-5 rounded-xl bg-slate-50/60 p-4">
+      <div className="mb-2">
         <h3 className="font-semibold text-[#07076b]">Facturas y remisiones adjuntas</h3>
         <p className="text-xs text-gray-500">Documentos cargados por Dirección Financiera · Solo consulta y descarga</p>
       </div>
@@ -90,7 +90,7 @@ export default function PedidoDocumentosFinancieros({ orderId }: { orderId: stri
         <p className="text-sm text-gray-500">Aún no hay PDF de facturas o remisiones adjuntos.</p>
       )}
       {!loading && documents.map((doc) => (
-        <div key={doc.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+        <div key={doc.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-1 py-3 text-sm transition-colors last:border-b-0 hover:bg-white/70">
           <div>
             <p className="font-medium">{doc.document_type === "FACTURA" ? "Factura" : "Remisión"} · {doc.invoice_number}</p>
             <p className="text-xs text-gray-500">{doc.file_name}</p>

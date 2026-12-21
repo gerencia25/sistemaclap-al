@@ -399,7 +399,7 @@ export default function PedidosPage() {
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="border-b bg-gray-50 text-gray-600">
                 <tr>
-                  <th className="p-3">Cliente</th>
+                  <th className="px-4 py-3 text-xs font-semibold">Cliente</th>
                   <th className="p-3">OC / Cotización</th>
                   <th className="p-3 text-center">Productos</th>
                   <th className="p-3 text-right">Valor estimado</th>
@@ -554,24 +554,24 @@ export default function PedidosPage() {
             </p>
           </div>
         ) : (
-          <div className="mt-5 overflow-x-auto">
+          <div className="mt-5 overflow-x-auto rounded-xl bg-white">
             <table className="w-full text-left text-sm">
-              <thead className="border-b bg-gray-50 text-gray-600">
+              <thead className="bg-slate-50/80 text-slate-500">
                 <tr>
-                  <th className="p-3">Pedido CLAP</th>
+                  <th className="px-4 py-3 text-xs font-semibold">Pedido CLAP</th>
                   <th className="p-3">Cliente</th>
-                  <th className="p-3">OC cliente</th>
-                  <th className="p-3">Fecha ingreso</th>
-                  <th className="p-3">Estado</th>
-                  <th className="p-3 text-right">Total</th>
-                  <th className="p-3 text-right">Soporte</th>
+                  <th className="px-4 py-3 text-xs font-semibold">OC cliente</th>
+                  <th className="px-4 py-3 text-xs font-semibold">Fecha ingreso</th>
+                  <th className="px-4 py-3 text-xs font-semibold">Estado</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold">Total</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold">Soporte</th>
                 </tr>
               </thead>
 
-              <tbody>
+              <tbody className="divide-y divide-slate-100">
                 {filteredOrders.map((order) => (
-                  <tr key={order.id} className="border-b">
-                    <td className="p-3 font-semibold">
+                  <tr key={order.id} className="transition-colors hover:bg-slate-50/60">
+                    <td className="px-4 py-4 font-semibold">
                       <Link
                         href={`/comercial/pedidos/${order.id}`}
                         className="text-[#07076b] hover:underline"
@@ -579,22 +579,24 @@ export default function PedidosPage() {
                         {order.order_number}
                       </Link>
                     </td>
-                    <td className="p-3 min-w-[220px]">
+                    <td className="min-w-[220px] px-4 py-4 font-medium text-slate-800">
                       {order.customer_name || "—"}
                     </td>
-                    <td className="p-3">
+                    <td className="px-4 py-4">
                       {order.customer_order_number || "—"}
                     </td>
-                    <td className="p-3">
+                    <td className="px-4 py-4">
                       {order.entry_date || "—"}
                     </td>
-                    <td className="p-3">
-                      {order.status || "—"}
+                    <td className="px-4 py-4">
+                      <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                        {order.status || "—"}
+                      </span>
                     </td>
-                    <td className="p-3 text-right">
+                    <td className="px-4 py-4 text-right font-semibold text-slate-900">
                       {Number(order.total ?? 0).toLocaleString("es-CO")}
                     </td>
-                    <td className="p-3 text-right">
+                    <td className="px-4 py-4 text-right">
                       <button
                         type="button"
                         onClick={() => void downloadSupport(order)}

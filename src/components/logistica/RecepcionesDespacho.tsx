@@ -92,7 +92,7 @@ export default function RecepcionesDespacho({ orderId, onRecorded }: { orderId: 
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
       <div>
         <h2 className="text-lg font-bold text-[#07076b]">Recepción confirmada por el cliente</h2>
         <p className="mt-1 text-sm text-gray-500">Registra cantidades efectivamente recibidas; no modifica las despachadas.</p>
@@ -102,28 +102,28 @@ export default function RecepcionesDespacho({ orderId, onRecorded }: { orderId: 
       ) : (
         <form onSubmit={(e) => void save(e)} className="space-y-4">
           <label className="block space-y-1 text-sm"><span className="font-medium">Despacho confirmado</span>
-            <select value={selected} onChange={(e) => { setSelected(e.target.value); setQuantities({}); }} className="w-full rounded-lg border p-2">
+            <select value={selected} onChange={(e) => { setSelected(e.target.value); setQuantities({}); }} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10">
               {dispatches.map((d) => <option key={d.id} value={d.id}>{localDate(d.dispatch_date)} · {d.carrier || "Sin transportador"} · {d.tracking_number || "Sin guía"}</option>)}
             </select>
           </label>
-          {dispatch && <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[550px] text-left text-sm">
-            <thead className="bg-gray-50"><tr><th className="p-3">Producto</th><th className="p-3">Despachado</th><th className="p-3">Recibido</th><th className="p-3">Por recibir</th><th className="p-3">Recibir ahora</th></tr></thead>
-            <tbody>{dispatch.items.map((l) => { const remaining = l.quantity - l.received_quantity; return <tr key={l.id} className="border-t">
+          {dispatch && <div className="overflow-x-auto rounded-xl bg-white"><table className="w-full min-w-[550px] text-left text-sm">
+            <thead className="bg-slate-50/80 text-slate-500"><tr><th className="p-3">Producto</th><th className="p-3">Despachado</th><th className="p-3">Recibido</th><th className="p-3">Por recibir</th><th className="p-3">Recibir ahora</th></tr></thead>
+            <tbody className="divide-y divide-slate-100">{dispatch.items.map((l) => { const remaining = l.quantity - l.received_quantity; return <tr key={l.id} className="transition-colors hover:bg-slate-50/60">
               <td className="p-3">{l.product_name}</td><td className="p-3">{fmt(l.quantity)}</td><td className="p-3">{fmt(l.received_quantity)}</td><td className="p-3 font-semibold">{fmt(remaining)}</td>
-              <td className="p-3"><input aria-label={`Recibidas de ${l.product_name}`} type="number" min="0" max={remaining} step="any" disabled={remaining <= 0} value={quantities[l.id] ?? ""} onChange={(e) => setQuantities((p) => ({ ...p, [l.id]: e.target.value }))} placeholder="0" className="w-28 rounded-lg border p-2" /></td>
+              <td className="p-3"><input aria-label={`Recibidas de ${l.product_name}`} type="number" min="0" max={remaining} step="any" disabled={remaining <= 0} value={quantities[l.id] ?? ""} onChange={(e) => setQuantities((p) => ({ ...p, [l.id]: e.target.value }))} placeholder="0" className="w-28 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10" /></td>
             </tr>; })}</tbody>
           </table></div>}
-          <div className="grid gap-4 md:grid-cols-2"><label className="block space-y-1 text-sm"><span className="font-medium">Fecha de recepción</span><input type="date" required min={dispatch?.dispatch_date} max={today} value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-lg border p-2" /></label>
-          <label className="block space-y-1 text-sm"><span className="font-medium">Recibido por (cliente)</span><input maxLength={300} value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="w-full rounded-lg border p-2" /></label></div>
-          <label className="block space-y-1 text-sm"><span className="font-medium">Novedades u observaciones</span><textarea maxLength={2000} rows={2} value={observations} onChange={(e) => setObservations(e.target.value)} className="w-full rounded-lg border p-2" /></label>
+          <div className="grid gap-4 md:grid-cols-2"><label className="block space-y-1 text-sm"><span className="font-medium">Fecha de recepción</span><input type="date" required min={dispatch?.dispatch_date} max={today} value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10" /></label>
+          <label className="block space-y-1 text-sm"><span className="font-medium">Recibido por (cliente)</span><input maxLength={300} value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10" /></label></div>
+          <label className="block space-y-1 text-sm"><span className="font-medium">Novedades u observaciones</span><textarea maxLength={2000} rows={2} value={observations} onChange={(e) => setObservations(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10" /></label>
           <div className="flex flex-wrap items-center gap-4"><button type="submit" disabled={saving || total <= 0 || (dispatch ? dispatch.dispatch_date > today : true)} className="rounded-lg bg-[#07076b] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Registrando..." : "Confirmar recepción"}</button><span className="text-sm text-gray-600">Total a registrar: <strong>{fmt(total)} UND</strong></span></div>
           {dispatch && dispatch.dispatch_date > today && <p className="text-sm text-amber-700">Este despacho tiene fecha futura. No se puede registrar todavía una recepción real.</p>}
         </form>
       )}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {message && <p role="status" className="text-sm text-[#07076b]">{message}</p>}
-      <div className="border-t pt-4"><h3 className="font-semibold text-[#07076b]">Historial de recepciones ({history.length})</h3>
-        {history.length === 0 ? <p className="mt-2 text-sm text-gray-500">Aún no hay recepciones registradas.</p> : <div className="mt-3 space-y-3">{history.map((r) => <div key={r.id} className="rounded-xl border p-3 text-sm"><p className="font-semibold">Recepción del {localDate(r.receipt_date)} · {r.received_by || "Sin nombre de receptor"}</p>{r.items.map((l) => <p key={l.dispatch_item_id} className="mt-1">{l.product_name}: {fmt(l.quantity)} UND</p>)}{r.observations && <p className="mt-1 text-gray-500">Novedades: {r.observations}</p>}</div>)}</div>}
+      <div className="pt-2"><h3 className="font-semibold text-[#07076b]">Historial de recepciones ({history.length})</h3>
+        {history.length === 0 ? <p className="mt-2 text-sm text-gray-500">Aún no hay recepciones registradas.</p> : <div className="mt-3 overflow-hidden rounded-xl bg-slate-50/50">{history.map((r) => <div key={r.id} className="border-b border-slate-100 px-4 py-4 text-sm transition-colors last:border-b-0 hover:bg-white"><p className="font-semibold">Recepción del {localDate(r.receipt_date)} · {r.received_by || "Sin nombre de receptor"}</p>{r.items.map((l) => <p key={l.dispatch_item_id} className="mt-1">{l.product_name}: {fmt(l.quantity)} UND</p>)}{r.observations && <p className="mt-1 text-gray-500">Novedades: {r.observations}</p>}</div>)}</div>}
       </div>
     </section>
   );

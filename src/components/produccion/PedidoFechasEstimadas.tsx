@@ -238,7 +238,7 @@ export default function PedidoFechasEstimadas({
   }
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl bg-white p-6 shadow-sm">
       <h2 className="font-bold text-[#07076b]">
         Programación de fechas estimadas
       </h2>
@@ -260,7 +260,7 @@ export default function PedidoFechasEstimadas({
               setError("");
             }}
             required
-            className="w-full rounded-lg border p-2"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
           >
             {items.map((value) => (
               <option key={value.id} value={value.id}>
@@ -284,7 +284,7 @@ export default function PedidoFechasEstimadas({
                     [field.key]: event.target.value,
                   }))
                 }
-                className="w-full rounded-lg border p-2"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
               />
             </label>
           ))}
@@ -304,7 +304,7 @@ export default function PedidoFechasEstimadas({
             rows={2}
             onChange={(event) => setReason(event.target.value)}
             placeholder="Explica la programación inicial o el motivo del cambio"
-            className="w-full rounded-lg border p-2"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
           />
         </label>
 
@@ -331,12 +331,12 @@ export default function PedidoFechasEstimadas({
         </p>
       )}
 
-      <details className="mt-6 rounded-xl border border-gray-200 p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#07076b]">
+      <details className="mt-6 rounded-xl bg-slate-50/70 p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-[#07076b] outline-none focus:outline-none">
           Historial de programación ({history.length})
         </summary>
 
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 overflow-hidden rounded-xl bg-white">
           {history.filter((entry) => entry.order_item_id === itemId)
             .length === 0 && (
             <p className="text-sm text-gray-500">
@@ -349,7 +349,7 @@ export default function PedidoFechasEstimadas({
             .map((entry) => (
               <div
                 key={entry.id}
-                className="rounded-lg border border-gray-100 p-3 text-sm"
+                className="border-b border-slate-100 px-4 py-4 text-sm transition-colors last:border-b-0 hover:bg-slate-50/60"
               >
                 <p className="font-semibold text-[#07076b]">
                   {new Date(entry.changed_at).toLocaleString("es-CO")}

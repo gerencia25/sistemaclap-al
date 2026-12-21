@@ -273,7 +273,7 @@ export default function RegistroDespachoComercial({
   }
 
   return (
-    <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="space-y-5 rounded-2xl bg-white p-6 shadow-sm">
       <div>
         <h2 className="text-lg font-bold text-[#07076b]">
           Registrar despacho comercial
@@ -293,7 +293,7 @@ export default function RegistroDespachoComercial({
               type="date"
               value={dispatchDate}
               onChange={(event) => setDispatchDate(event.target.value)}
-              className="w-full rounded-lg border p-2"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
             />
           </label>
 
@@ -303,7 +303,7 @@ export default function RegistroDespachoComercial({
               maxLength={300}
               value={carrier}
               onChange={(event) => setCarrier(event.target.value)}
-              className="w-full rounded-lg border p-2"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
             />
           </label>
 
@@ -313,7 +313,7 @@ export default function RegistroDespachoComercial({
               maxLength={200}
               value={trackingNumber}
               onChange={(event) => setTrackingNumber(event.target.value)}
-              className="w-full rounded-lg border p-2"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
             />
           </label>
 
@@ -323,23 +323,23 @@ export default function RegistroDespachoComercial({
               maxLength={500}
               value={destination}
               onChange={(event) => setDestination(event.target.value)}
-              className="w-full rounded-lg border p-2"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
             />
           </label>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl bg-white">
           <table className="w-full min-w-[650px] text-left text-sm">
-            <thead className="bg-gray-50 text-gray-600">
+            <thead className="bg-slate-50/80 text-slate-500">
               <tr>
                 <th className="p-3">Producto</th>
                 <th className="p-3 text-right">Solicitado</th>
                 <th className="p-3">Cantidad a despachar</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {detail.items.map((item) => (
-                <tr key={item.id} className="border-t">
+                <tr key={item.id} className="transition-colors hover:bg-slate-50/60">
                   <td className="p-3">
                     <p className="font-medium">{item.product_name}</p>
                     <p className="text-xs text-gray-500">
@@ -363,7 +363,7 @@ export default function RegistroDespachoComercial({
                         }))
                       }
                       placeholder="0"
-                      className="w-full max-w-40 rounded-lg border p-2"
+                      className="w-full max-w-40 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
                     />
                   </td>
                 </tr>
@@ -379,7 +379,7 @@ export default function RegistroDespachoComercial({
             maxLength={2000}
             value={observations}
             onChange={(event) => setObservations(event.target.value)}
-            className="w-full rounded-lg border p-2"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
           />
         </label>
 
@@ -404,7 +404,7 @@ export default function RegistroDespachoComercial({
         </p>
       )}
 
-      <div className="border-t border-gray-100 pt-5">
+      <div className="pt-3">
         <h3 className="font-bold text-[#07076b]">
           Borradores pendientes de confirmar ({drafts.length})
         </h3>
@@ -414,11 +414,11 @@ export default function RegistroDespachoComercial({
             No hay borradores pendientes para este pedido.
           </p>
         ) : (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 overflow-hidden rounded-xl bg-slate-50/50">
             {drafts.map((draft) => (
               <div
                 key={draft.id}
-                className="rounded-xl border border-gray-200 p-4"
+                className="border-b border-slate-100 px-4 py-4 transition-colors last:border-b-0 hover:bg-white"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>

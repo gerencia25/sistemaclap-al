@@ -254,31 +254,31 @@ export default function PedidoDespachos({
             <h3 className="mb-3 font-bold text-[#07076b]">
               Saldo por producto
             </h3>
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-xl bg-white">
               <table className="w-full min-w-[700px] text-left text-sm">
-                <thead className="bg-gray-50 text-gray-600">
+                <thead className="bg-slate-50/80 text-slate-500">
                   <tr>
-                    <th className="p-3">Producto</th>
-                    <th className="p-3 text-right">Solicitado</th>
-                    <th className="p-3 text-right">Despachado</th>
-                    <th className="p-3 text-right">Recibido</th>
-                    <th className="p-3 text-right">Pendiente</th>
+                    <th className="px-4 py-3 text-xs font-semibold">Producto</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Solicitado</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Despachado</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Recibido</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Pendiente</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100">
                   {data.balance.map((item) => (
-                    <tr key={item.order_item_id} className="border-t">
-                      <td className="p-3">{item.product_name}</td>
-                      <td className="p-3 text-right">
+                    <tr key={item.order_item_id} className="transition-colors hover:bg-slate-50/60">
+                      <td className="px-4 py-4">{item.product_name}</td>
+                      <td className="px-4 py-4 text-right">
                         {number(item.requested)} {item.production_unit}
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="px-4 py-4 text-right">
                         {number(item.dispatched)}
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="px-4 py-4 text-right">
                         {number(item.received)}
                       </td>
-                      <td className="p-3 text-right font-semibold">
+                      <td className="px-4 py-4 text-right font-semibold text-[#07076b]">
                         {number(item.pending)}
                       </td>
                     </tr>
@@ -298,14 +298,17 @@ export default function PedidoDespachos({
                 Todavía no hay despachos confirmados para este pedido.
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="overflow-hidden rounded-xl bg-white">
                 {data.history.map((dispatch) => (
-                  <div key={dispatch.id} className="rounded-xl border p-4">
+                  <div
+                    key={dispatch.id}
+                    className="border-b border-slate-100 px-4 py-5 transition-colors last:border-b-0 hover:bg-slate-50/60"
+                  >
                     <div className="flex flex-wrap justify-between gap-2">
                       <p className="font-semibold text-[#07076b]">
                         Despacho del {dateText(dispatch.dispatch_date)}
                       </p>
-                      <span className="text-xs text-gray-500">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
                         {dispatch.status}
                       </span>
                     </div>
@@ -323,8 +326,8 @@ export default function PedidoDespachos({
                       ))}
                     </div>
 
-                    <div className="mt-3 border-t pt-3">
-                      <p className="mb-2 text-xs font-semibold text-gray-600">
+                    <div className="mt-4 rounded-lg bg-slate-50/70 px-3 py-3">
+                      <p className="mb-2 text-xs font-semibold text-slate-600">
                         Documentos asociados
                       </p>
                       {dispatch.documents.length === 0 ? (
@@ -333,7 +336,7 @@ export default function PedidoDespachos({
                         </p>
                       ) : (
                         dispatch.documents.map((document) => (
-  <div key={document.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+  <div key={document.id} className="flex flex-wrap items-center justify-between gap-3 py-1.5 text-sm">
     <span>
       {document.document_type}
       {document.document_number ? ` ${document.document_number}` : ""}

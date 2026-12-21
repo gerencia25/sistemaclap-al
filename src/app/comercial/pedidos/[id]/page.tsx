@@ -252,9 +252,14 @@ export default function PedidoDetallePage() {
             {order?.order_number || "Detalle del pedido"}
           </h1>
           {detail && (
-            <p className="mt-2 text-gray-600">
-              {detail.customer.name}
-            </p>
+            <div className="mt-3">
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">
+                Cliente
+              </p>
+              <p className="mt-1 text-base font-semibold text-slate-800">
+                {detail.customer.name}
+              </p>
+            </div>
           )}
         </div>
 
@@ -286,7 +291,7 @@ export default function PedidoDetallePage() {
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-[#07076b]">
-                1. Información comercial
+                Información comercial
               </h2>
               <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
                 {order.status || "Sin estado"}
@@ -392,7 +397,7 @@ export default function PedidoDetallePage() {
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-[#07076b]">
-                2. Fechas y seguimiento
+                Fechas y seguimiento
               </h2>
               <span className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600">
                 Fechas estimadas · Planeación
@@ -407,7 +412,7 @@ export default function PedidoDetallePage() {
 
             <div className="mt-5 overflow-x-auto">
               <table className="w-full min-w-[1000px] text-left text-sm">
-                <thead className="border-b bg-gray-50 text-gray-600">
+                <thead className="bg-slate-50/70 text-slate-500">
                   <tr>
                     <th className="p-3">Código oficial</th>
                     <th className="p-3">Producto</th>
@@ -419,7 +424,7 @@ export default function PedidoDetallePage() {
                 </thead>
                 <tbody>
                   {detail.items.map((item) => (
-                    <tr key={item.id} className="border-b align-top">
+                    <tr key={item.id} className="border-b border-slate-100 align-top transition-colors hover:bg-slate-50/60 last:border-b-0">
                       <td className="p-3 font-medium text-[#07076b]">
                         {item.final_code || "—"}
                       </td>
@@ -463,31 +468,31 @@ export default function PedidoDetallePage() {
               {id && <PedidoDocumentosFinancieros orderId={id} />}
 
             <h2 className="text-lg font-bold text-[#07076b]">
-              3. Productos solicitados
+              Productos solicitados
             </h2>
 
-            <div className="mt-5 overflow-x-auto">
+            <div className="mt-5 overflow-x-auto rounded-xl bg-white">
               <table className="w-full min-w-[1100px] text-left text-sm">
-                <thead className="border-b bg-gray-50 text-gray-600">
+                <thead className="bg-slate-50/80 text-slate-500">
                   <tr>
-                    <th className="p-3">Código oficial</th>
-                    <th className="p-3">Producto</th>
-                    <th className="p-3 text-right">Cantidad</th>
-                    <th className="p-3 text-right">Largo/pieza</th>
-                    <th className="p-3 text-right">Metros facturables</th>
-                    <th className="p-3 text-right">Precio registrado</th>
-                    <th className="p-3 text-right">Precio/m</th>
-                    <th className="p-3 text-right">Subtotal</th>
+                    <th className="px-4 py-3 text-xs font-semibold">Código oficial</th>
+                    <th className="px-4 py-3 text-xs font-semibold">Producto</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Cantidad</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Largo/pieza</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Metros facturables</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Precio registrado</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Precio/m</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold">Subtotal</th>
                   </tr>
                 </thead>
 
-                <tbody>
+                <tbody className="divide-y divide-slate-100">
                   {detail.items.map((item) => (
-                    <tr key={item.id} className="border-b align-top">
-                      <td className="p-3 whitespace-nowrap font-medium text-[#07076b]">
+                    <tr key={item.id} className="align-top transition-colors hover:bg-slate-50/60">
+                      <td className="px-4 py-4 whitespace-nowrap font-medium text-[#07076b]">
                         {item.final_code || "—"}
                       </td>
-                      <td className="p-3">
+                      <td className="px-4 py-4">
                         <p className="font-medium text-gray-900">
                           {item.product_name || "Producto sin nombre"}
                         </p>
@@ -497,7 +502,7 @@ export default function PedidoDetallePage() {
                           </p>
                         )}
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="px-4 py-4 text-right">
                         <span className="font-medium">
                           {number(item.quantity)}
                         </span>
@@ -508,13 +513,13 @@ export default function PedidoDetallePage() {
                         </p>
                       </td>
 
-                      <td className="p-3 text-right">
+                      <td className="px-4 py-4 text-right">
                         {item.length_per_unit_m !== null
                           ? `${number(item.length_per_unit_m)} m`
                           : "—"}
                       </td>
 
-                      <td className="p-3 text-right">
+                      <td className="px-4 py-4 text-right">
                         {item.billing_quantity !== null &&
                         item.billing_unit !== null
                           ? `${number(item.billing_quantity)} ${item.billing_unit}`
@@ -523,7 +528,7 @@ export default function PedidoDetallePage() {
                           : "—"}
                       </td>
 
-                      <td className="p-3 text-right">
+                      <td className="px-4 py-4 text-right">
                         {money(item.unit_price)}
                         <p className="text-xs text-gray-500">
                           {item.length_per_unit_m !== null
@@ -532,13 +537,13 @@ export default function PedidoDetallePage() {
                         </p>
                       </td>
 
-                      <td className="p-3 text-right">
+                      <td className="px-4 py-4 text-right">
                         {item.billing_price_basis === "METER"
                           ? moneyPerMeter(item.billing_unit_price)
                           : "—"}
                       </td>
 
-                      <td className="p-3 text-right font-semibold">
+                      <td className="px-4 py-4 text-right font-semibold">
                         {money(item.total)}
                       </td>
                     </tr>
@@ -547,7 +552,7 @@ export default function PedidoDetallePage() {
               </table>
             </div>
 
-            <div className="mt-5 flex justify-end border-t pt-4">
+            <div className="mt-4 flex justify-end rounded-xl bg-slate-50/70 px-4 py-4">
               <div className="text-right">
                 <p className="text-xs text-gray-500">
                   Total registrado
@@ -562,11 +567,11 @@ export default function PedidoDetallePage() {
 
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="text-lg font-bold text-[#07076b]">
-              4. Documentos y observaciones
+              Documentos y observaciones
             </h2>
 
             <div className="mt-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50/70 p-4">
                 <div>
                   <p className="text-sm font-medium text-gray-900">
                     Soporte principal del pedido

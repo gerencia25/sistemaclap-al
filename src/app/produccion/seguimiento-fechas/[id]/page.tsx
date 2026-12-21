@@ -228,38 +228,7 @@ export default function SeguimientoFechasProduccion() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-6">
-      <nav
-        aria-label="Ruta de navegación"
-        className="flex flex-wrap items-center gap-2 text-sm text-gray-500"
-      >
-        <Link href="/" className="hover:text-[#07076b]">
-          Inicio
-        </Link>
-        <span>›</span>
-        <Link href="/operaciones" className="hover:text-[#07076b]">
-          Dirección Operaciones
-        </Link>
-        <span>›</span>
-        <Link
-          href="/operaciones/planeacion"
-          className="hover:text-[#07076b]"
-        >
-          Planeación
-        </Link>
-        <span>›</span>
-        <Link
-          href="/operaciones/planeacion/seguimiento-fechas"
-          className="hover:text-[#07076b]"
-        >
-          Seguimiento de pedidos y fechas
-        </Link>
-        <span>›</span>
-        <span className="font-semibold text-[#07076b]">
-          {detail.order.order_number}
-        </span>
-      </nav>
-
-      <div>
+<div>
         <p className="text-sm text-gray-500">
           Producción · Seguimiento operativo
         </p>
@@ -282,33 +251,33 @@ export default function SeguimientoFechasProduccion() {
         }}
       />
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl bg-white p-6 shadow-sm">
         <h2 className="mb-4 font-bold text-[#07076b]">
           Planeación estimada y ejecución reportada
         </h2>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl bg-white">
           <table className="w-full min-w-[1150px] text-left text-sm">
-            <thead className="bg-gray-50 text-gray-600">
+            <thead className="bg-slate-50/80 text-slate-500">
               <tr>
-                <th className="p-3">Producto</th>
-                <th className="p-3">Inicio estimado</th>
-                <th className="p-3">Fin estimado</th>
-                <th className="p-3">Entrega PT estimada</th>
-                <th className="p-3">Despacho estimado</th>
-                <th className="p-3">Inicio reportado</th>
-                <th className="p-3">Fin reportado</th>
-                <th className="p-3">Entrega PT reportada</th>
+                <th className="px-4 py-3 text-xs font-semibold">Producto</th>
+                <th className="px-4 py-3 text-xs font-semibold">Inicio estimado</th>
+                <th className="px-4 py-3 text-xs font-semibold">Fin estimado</th>
+                <th className="px-4 py-3 text-xs font-semibold">Entrega PT estimada</th>
+                <th className="px-4 py-3 text-xs font-semibold">Despacho estimado</th>
+                <th className="px-4 py-3 text-xs font-semibold">Inicio reportado</th>
+                <th className="px-4 py-3 text-xs font-semibold">Fin reportado</th>
+                <th className="px-4 py-3 text-xs font-semibold">Entrega PT reportada</th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {detail.items.map((item) => (
                 <tr
                   key={item.id}
-                  className="border-t border-gray-100 align-top"
+                  className="align-top transition-colors hover:bg-slate-50/60"
                 >
-                  <td className="p-3">
+                  <td className="px-4 py-4">
                     <p className="font-medium">{item.product_name}</p>
                     <p className="mt-1 text-xs text-gray-500">
                       {item.final_code ?? "Sin código"}
@@ -321,13 +290,13 @@ export default function SeguimientoFechasProduccion() {
                     item.planning?.estimated_warehouse_delivery,
                     item.planning?.estimated_dispatch_date,
                   ].map((date, index) => (
-                    <td key={index} className="p-3">
+                    <td key={index} className="px-4 py-4">
                       {displayDate(date)}
                     </td>
                   ))}
 
                   {eventTypes.map(({ value }) => (
-                    <td key={value} className="p-3">
+                    <td key={value} className="px-4 py-4">
                       {displayDate(
                         latest.get(`${item.id}:${value}`)?.event_date
                       )}
@@ -340,7 +309,7 @@ export default function SeguimientoFechasProduccion() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl bg-white p-6 shadow-sm">
         <h2 className="font-bold text-[#07076b]">
           Registrar fecha real reportada
         </h2>
@@ -359,7 +328,7 @@ export default function SeguimientoFechasProduccion() {
                 required
                 value={itemId}
                 onChange={(e) => setItemId(e.target.value)}
-                className="w-full rounded-lg border p-2"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
               >
                 {detail.items.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -375,7 +344,7 @@ export default function SeguimientoFechasProduccion() {
                 required
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value)}
-                className="w-full rounded-lg border p-2"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
               >
                 {eventTypes.map((type) => (
                   <option key={type.value} value={type.value}>
@@ -392,7 +361,7 @@ export default function SeguimientoFechasProduccion() {
                 type="date"
                 value={eventDate}
                 onChange={(e) => setEventDate(e.target.value)}
-                className="w-full rounded-lg border p-2"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
               />
             </label>
 
@@ -403,7 +372,7 @@ export default function SeguimientoFechasProduccion() {
                 maxLength={200}
                 onChange={(e) => setReference(e.target.value)}
                 placeholder="OP, reporte o consecutivo"
-                className="w-full rounded-lg border p-2"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
               />
             </label>
           </div>
@@ -415,7 +384,7 @@ export default function SeguimientoFechasProduccion() {
               maxLength={2000}
               onChange={(e) => setObservations(e.target.value)}
               rows={2}
-              className="w-full rounded-lg border p-2"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#07076b]/40 focus:ring-2 focus:ring-[#07076b]/10"
             />
           </label>
 
@@ -441,7 +410,7 @@ export default function SeguimientoFechasProduccion() {
         )}
       </section>
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl bg-white p-6 shadow-sm">
         <h2 className="font-bold text-[#07076b]">
           Historial de fechas reportadas
         </h2>
@@ -451,11 +420,11 @@ export default function SeguimientoFechasProduccion() {
             Aún no existen fechas reales reportadas.
           </p>
         ) : (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 overflow-hidden rounded-xl bg-white">
             {reports.map((report) => (
               <div
                 key={report.id}
-                className="rounded-xl border border-gray-100 p-3 text-sm"
+                className="border-b border-slate-100 px-4 py-4 text-sm transition-colors last:border-b-0 hover:bg-slate-50/60"
               >
                 <p className="font-medium">
                   {detail.items.find(

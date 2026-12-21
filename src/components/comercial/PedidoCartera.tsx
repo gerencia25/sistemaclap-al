@@ -50,14 +50,89 @@ export default function PedidoCartera({ orderId, financial = false }: { orderId:
       {data.invoices.length === 0 ? <p className="text-sm text-gray-500">Sin facturas registradas para este pedido.</p> : (
         <div className="space-y-3">
           <h4 className="font-semibold text-[#07076b]">Facturas y abonos</h4>
-          {data.invoices.map(invoice => (
-            <div key={invoice.id} className="rounded-lg border bg-white p-3 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2"><strong>{invoice.invoice_number}</strong><span>{invoice.overdue ? "Vencida" : invoice.status}</span></div>
-              <p className="mt-1 text-xs text-gray-500">Factura: {invoice.invoice_date} · Vence: {invoice.due_date ?? "Sin fecha"}</p>
-              <div className="mt-2 grid grid-cols-3 gap-2"><span>Facturado<br/><b>{money(invoice.total)}</b></span><span>Pagado<br/><b>{money(invoice.paid)}</b></span><span>Saldo<br/><b>{money(invoice.remaining)}</b></span></div>
-              {invoice.payments.length > 0 && <div className="mt-3 border-t pt-2"><p className="font-medium">Abonos</p>{invoice.payments.map(payment => <p key={payment.id} className="mt-1 text-xs">{payment.payment_date} · {money(payment.amount)} · Ref. {payment.payment_reference ?? "—"}</p>)}</div>}
-            </div>
-          ))}
+
+          <div className="overflow-hidden rounded-xl bg-white">
+            {data.invoices.map((invoice, index) => (
+              <div
+                key={invoice.id}
+                className={`px-4 py-4 transition hover:bg-slate-50/70 ${
+                  index < data.invoices.length - 1
+                    ? "border-b border-slate-100"
+                    : ""
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <strong className="text-sm font-semibold text-slate-900">
+                      {invoice.invoice_number}
+                    </strong>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      Factura: {invoice.invoice_date}
+                      {" · "}
+                      Vence: {invoice.due_date ?? "Sin fecha"}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                      invoice.overdue
+                        ? "bg-amber-50 text-amber-700"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {invoice.overdue ? "Vencida" : invoice.status}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div>
+                    <p className="text-xs text-slate-500">Facturado</p>
+                    <p className="mt-1 font-semibold text-slate-900">
+                      {money(invoice.total)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-slate-500">Pagado</p>
+                    <p className="mt-1 font-semibold text-slate-900">
+                      {money(invoice.paid)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-slate-500">Saldo</p>
+                    <p className="mt-1 font-semibold text-[#07076b]">
+                      {money(invoice.remaining)}
+                    </p>
+                  </div>
+                </div>
+
+                {invoice.payments.length > 0 && (
+                  <div className="mt-4 rounded-lg bg-slate-50 px-3 py-2.5">
+                    <p className="text-xs font-semibold text-slate-700">
+                      Abonos registrados
+                    </p>
+
+                    <div className="mt-2 space-y-1">
+                      {invoice.payments.map((payment) => (
+                        <p
+                          key={payment.id}
+                          className="text-xs text-slate-600"
+                        >
+                          {payment.payment_date}
+                          {" · "}
+                          {money(payment.amount)}
+                          {" · "}
+                          Ref. {payment.payment_reference ?? "—"}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
