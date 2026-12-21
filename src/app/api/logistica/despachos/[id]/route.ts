@@ -106,7 +106,7 @@ export async function GET(
     const { data: drafts, error: draftsError } =
       await supabaseAdmin
         .from("commercial_dispatches")
-        .select("id,dispatch_date,carrier,tracking_number,destination,observations,status,created_at")
+        .select("id,dispatch_date,carrier,tracking_number,destination,observations,status,created_at,updated_at")
         .eq("order_id", orderId)
         .eq("status", "Borrador")
         .order("created_at", { ascending: false });

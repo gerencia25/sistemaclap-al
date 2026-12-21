@@ -69,7 +69,7 @@ export async function GET(
       supabaseAdmin
         .from("commercial_dispatches")
         .select(
-          "id,dispatch_date,carrier,tracking_number,destination,observations,status,confirmed_at"
+          "id,dispatch_date,carrier,tracking_number,destination,observations,status,confirmed_at,updated_at"
         )
         .eq("order_id", orderId)
         .eq("status", "Confirmado")

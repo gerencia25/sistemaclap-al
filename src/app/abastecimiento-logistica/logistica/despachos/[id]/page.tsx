@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import RegistroDespachoComercial from "@/components/logistica/RegistroDespachoComercial";
+import CorreccionesDespacho from "@/components/logistica/CorreccionesDespacho";
 import DocumentosDespacho from "@/components/logistica/DocumentosDespacho";
 import RecepcionesDespacho from "@/components/logistica/RecepcionesDespacho";
 import PedidoDespachos from "@/components/comercial/PedidoDespachos";
@@ -73,6 +74,11 @@ export default function LogisticaDetalleDespachoPage() {
           <RegistroDespachoComercial
             orderId={orderId}
             onConfirmed={() => setRefreshKey((value) => value + 1)}
+          />
+          <CorreccionesDespacho
+            key={`corrections-${refreshKey}`}
+            orderId={orderId}
+            onCorrected={() => setRefreshKey((value) => value + 1)}
           />
           <DocumentosDespacho
             key={`docs-${refreshKey}`}
