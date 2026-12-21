@@ -83,7 +83,6 @@ export async function getCommercialFinanceSummary(orderId: string) {
       pending,
       billing_percent: orderTotal > 0 ? 100 * invoicedSubtotal / orderTotal : 0,
       collection_percent: invoiced > 0 ? 100 * paid / invoiced : 0,
-      payment_percent_of_order: orderTotal > 0 ? 100 * paid / orderTotal : 0,
     },
     invoices: enriched,
   };

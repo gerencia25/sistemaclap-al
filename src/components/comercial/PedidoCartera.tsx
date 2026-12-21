@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 
 type Payment = { id: string; payment_date: string; amount: number; payment_reference: string | null };
 type Invoice = { id: string; invoice_number: string; invoice_date: string; due_date: string | null; total: number; paid: number; remaining: number; status: string; overdue: boolean; payments: Payment[] };
-type Summary = { order: { order_number: string; total: number }; totals: { order_total: number; invoiced: number; paid: number; pending: number; billing_percent: number; collection_percent: number; payment_percent_of_order: number }; invoices: Invoice[] };
+type Summary = { order: { order_number: string; total: number }; totals: { order_total: number; invoiced: number; paid: number; pending: number; billing_percent: number; collection_percent: number }; invoices: Invoice[] };
 const money = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 2 }).format(value);
 const percent = (value: number) => `${new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 }).format(value)} %`;
 export default function PedidoCartera({ orderId, financial = false }: { orderId: string; financial?: boolean }) {
@@ -38,12 +38,12 @@ export default function PedidoCartera({ orderId, financial = false }: { orderId:
     <div className="mb-6 space-y-5 rounded-xl border border-gray-200 bg-slate-50 p-4">
       <div><h3 className="font-bold text-[#07076b]">Facturación y cartera</h3><p className="text-xs text-gray-500">Información registrada por Dirección Financiera · Valores en COP</p></div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {([ ["Valor del pedido", data.totals.order_total], ["Total facturado", data.totals.invoiced], ["Total pagado", data.totals.paid], ["Cartera pendiente", data.totals.pending] ] as [string, number][]).map(([label, value]) => (
+        {([ ["Valor del pedido (antes de impuestos)", data.totals.order_total], ["Total facturado (con impuestos)", data.totals.invoiced], ["Total pagado", data.totals.paid], ["Cartera pendiente (con impuestos)", data.totals.pending] ] as [string, number][]).map(([label, value]) => (
           <div key={label} className="rounded-lg border border-gray-200 bg-white p-3"><p className="text-xs text-gray-500">{label}</p><p className="mt-1 text-lg font-bold text-[#07076b]">{money(value)}</p></div>
         ))}
       </div>
       <div className="space-y-3">
-        {([ ["Avance de facturación", data.totals.billing_percent], ["Recaudo sobre lo facturado", data.totals.collection_percent], ["Recaudo sobre el pedido", data.totals.payment_percent_of_order] ] as [string, number][]).map(([label, value]) => (
+        {([ ["Avance de facturación (subtotal)", data.totals.billing_percent], ["Recaudo sobre lo facturado", data.totals.collection_percent] ] as [string, number][]).map(([label, value]) => (
           <div key={label}><div className="mb-1 flex justify-between gap-2 text-sm"><span>{label}</span><strong>{percent(value)}</strong></div><div className="h-2 overflow-hidden rounded-full bg-gray-200"><div className="h-full rounded-full bg-[#07076b]" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} /></div></div>
         ))}
       </div>
