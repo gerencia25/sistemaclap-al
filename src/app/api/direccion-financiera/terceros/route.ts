@@ -330,7 +330,13 @@ export async function POST(request: Request) {
 
     let siigoSync = null;
 
-    if (thirdPartyId) {
+    // Compatible con la respuesta anterior de la RPC.
+    // Solo omitir el intento cuando SQL confirma false.
+    const shouldSync =
+      (data as { siigo_sync_required?: boolean })
+        ?.siigo_sync_required !== false;
+
+    if (thirdPartyId && shouldSync) {
       siigoSync =
         await syncThirdPartyToSiigo(
           thirdPartyId,
@@ -342,7 +348,7 @@ export async function POST(request: Request) {
           siigoSync.error,
         );
       }
-    } else {
+    } else if (!thirdPartyId) {
       console.error(
         "El tercero fue guardado, pero save_third_party no devolvió id para sincronizar con SIIGO.",
       );
@@ -351,6 +357,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       thirdParty: data,
       siigoSync,
+      siigoSyncSkipped:
+        Boolean(thirdPartyId) && !shouldSync,
     });
   } catch (error) {
     return handleError(error);

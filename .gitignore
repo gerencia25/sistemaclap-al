@@ -42,5 +42,6 @@ next-env.d.ts
 
 /secrets
 
-google-service-account.jsonsupabase/.temp/
+google-service-account.json
+supabase/.temp/
 supabase/.temp/

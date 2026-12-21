@@ -162,6 +162,18 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
   },
 
   {
+    id: "df-facturacion-cartera",
+    code: "FC",
+    label: "Facturación y cartera",
+    href: "/direccion-financiera/facturacion",
+    parentId: "df",
+    departmentCode: "DF",
+    type: "page",
+    status: "active",
+    permission: "FINANCIERA_VIEW",
+    description: "Consulta de facturas, recaudos y saldos de pedidos comerciales.",
+  },
+  {
     id: "df-solicitud-personal",
     code: "SP",
     label: "Solicitud de personal",
@@ -317,7 +329,7 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     parentId: "dc",
     departmentCode: "DC",
     type: "page",
-    status: "construction",
+    status: "active",
     permission: "DC_PEDIDOS_VIEW",
     description:
       "Registro y seguimiento de pedidos comerciales con su respectivo soporte documental.",
@@ -475,6 +487,20 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     permission: "DO_PL_VIEW",
     description:
       "Recepción de pedidos, planeación de necesidades y programación de producción.",
+  },
+
+  {
+    id: "do-pl-seguimiento-fechas",
+    code: "SEG",
+    label: "Seguimiento de pedidos y fechas",
+    href: "/operaciones/planeacion/seguimiento-fechas",
+    parentId: "do-pl",
+    departmentCode: "DO",
+    type: "page",
+    status: "active",
+    permission: "DC_PEDIDOS_VIEW",
+    description:
+      "Consulta de pedidos y registro de fechas estimadas y reportadas.",
   },
 
     {
@@ -825,10 +851,24 @@ export const CLAP_NAVIGATION: ClapNavigationItem[] = [
     parentId: "al",
     departmentCode: "AL",
     type: "section",
-    status: "construction",
+    status: "active",
     permission: "LOGISTICA_VIEW",
     description:
       "Programación, preparación y ejecución de despachos y entregas.",
+  },
+
+  {
+    id: "al-lg-despachos-comerciales",
+    code: "DES",
+    label: "Despachos comerciales",
+    href: "/abastecimiento-logistica/logistica/despachos",
+    parentId: "al-lg",
+    departmentCode: "AL",
+    type: "page",
+    status: "active",
+    permission: "DC_PEDIDOS_VIEW",
+    description:
+      "Seguimiento de despachos parciales, saldos y documentos de pedidos.",
   },
 
   {
